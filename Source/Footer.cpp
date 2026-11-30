@@ -50,22 +50,24 @@ void Footer::paint (juce::Graphics& g)
     g.drawRect (getLocalBounds(), 1);   // draw an outline around the component
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (14.0f));
+    juce::String txt {"No Songs Loaded"};
     if (song != nullptr){
-        g.drawText (song->name, getLocalBounds().removeFromTop(20),
-                    juce::Justification::centred, true);
+        txt = song->name;
+        thumbnail.setSource(new juce::FileInputSource(song->file));
     } else{
         song = listBackup->getSelectedSound();
-        thumbnail.setSource(new juce::FileInputSource(song->file));
         repaint();
     }
+    g.drawText (txt, getLocalBounds().removeFromTop(20),
+                juce::Justification::centred, true);
+    g.setColour(juce::Colours::grey);
+    auto rect = getLocalBounds().reduced(getWidth()/3, 5);
+    rect.removeFromBottom(40);
+    rect.removeFromTop(20);
+    g.fillRect(rect.expanded(5, 5));
+    g.setColour(juce::Colours::white);
     if (thumbnail.getNumChannels() != 0){
-        g.setColour(juce::Colours::grey);
-        auto rect = getLocalBounds().reduced(getWidth()/3, 5);
-        rect.removeFromBottom(40);
-        rect.removeFromTop(20);
-        g.fillRect(rect.expanded(5, 5));
-        g.setColour(juce::Colours::white);
-        
+        while (!thumbnail.isFullyLoaded()){}
         thumbnail.drawChannel(g, rect, 0, song->sound.getLengthInSeconds(), 0, 1.0f);
     }
 }
@@ -92,12 +94,10 @@ void Footer::ppClick(MusicList* list){
 
 void Footer::nextClick(MusicList* list){
     list->nextButton();
-    song = list->getSelectedSound();
     repaint();
 }
 void Footer::prevClick(MusicList* list){
     list->prevButton();
-    song = list->getSelectedSound();
     repaint();
 }
 

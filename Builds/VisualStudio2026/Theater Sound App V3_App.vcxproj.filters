@@ -961,6 +961,9 @@
     <ClCompile Include="..\..\Source\MusicList.cpp">
       <Filter>Theater Sound App V3</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Source\ShowChooser.cpp">
+      <Filter>Theater Sound App V3</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Source\SoundGridItem.cpp">
       <Filter>Theater Sound App V3</Filter>
     </ClCompile>
@@ -5083,6 +5086,9 @@
       <Filter>Theater Sound App V3\Source</Filter>
     </ClInclude>
     <ClInclude Include="..\..\Source\MusicList.h">
+      <Filter>Theater Sound App V3</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Source\ShowChooser.h">
       <Filter>Theater Sound App V3</Filter>
     </ClInclude>
     <ClInclude Include="..\..\Source\SoundGridItem.h">

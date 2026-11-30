@@ -45,6 +45,7 @@ void MusicList::setWidth(int w){
     //sets width (and height for rows) of the component
     width = w;
     setSize(width, (int)music.size() * rowHeight);
+    resized();
 }
 
 void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s){
@@ -56,10 +57,9 @@ void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s){
         music.clear();
         mixer.removeAllInputs();
     }
-    
     for (int i = 0; i < s.size(); i++) {
         music.emplace_back(new Line(s[i], i));
-        addAndMakeVisible(music.back().get());
+        addAndMakeVisible(music.back().get());\
         mixer.addInputSource(music.back().get()->getSound().get(), false);
         music.back().get()->getSound()->sound.addChangeListener(this);
     }
@@ -142,6 +142,7 @@ void MusicList::modSelected(int num, bool absolute){
         }
     }
     music[selected]->getSound()->sound.setPosition(0.0);
+    callback(1);
     repaint();
 }
 

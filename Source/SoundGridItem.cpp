@@ -57,7 +57,7 @@ void SoundGrid::setWidth(int w){
     //sets width (and hieght of rows) of component
     width = w;
     setSize(w, rows*itemHeight);
-    
+    resized();
 }
 
 void SoundGrid::makeList(std::vector<std::shared_ptr<Sound>> s){
@@ -77,6 +77,7 @@ void SoundGrid::makeList(std::vector<std::shared_ptr<Sound>> s){
         sounds.back().get()->getSound()->sound.addChangeListener(this);
     }
     calcGrid();
+    setWidth(width);
 }
 
 void SoundGrid::calcGrid(){
@@ -87,7 +88,6 @@ void SoundGrid::calcGrid(){
         rows = ceil(sounds.size()/(float)cols);
     else
         rows = 0;
-    setWidth(width);
 }
 
 void SoundGrid::changeListenerCallback (juce::ChangeBroadcaster* source){
@@ -95,7 +95,7 @@ void SoundGrid::changeListenerCallback (juce::ChangeBroadcaster* source){
         if (&sounds[i]->getSound()->sound == source){
             playing = sounds[i]->getSound()->sound.isPlaying();
             if (!playing){
-                std::cout << "got callback to stop sound!\n";
+                sounds[i]->getSound()->sound.setPosition(sounds[i]->startPos);
                 sounds[i]->swapPP();
             }
         }
@@ -150,13 +150,10 @@ std::shared_ptr<Sound> SoundGrid::SoundGridItem::getSound(){
 void SoundGrid::SoundGridItem::ppClick(){
     swapPP();
     if (!pop){
-        sound->sound.setPosition(startPos);
         sound->sound.start();
-        std::cout << "starting sound\n";
     }
     else {
         sound->sound.stop();
-        std::cout << "stopping sound\n";
     }
     
 }
@@ -170,5 +167,4 @@ void SoundGrid::SoundGridItem::swapPP(){
         ppButton.setButtonText("Play");
         pop = true;
     }
-    std::cout << "Is button in ready to play state?: " << pop << "\n";
 }

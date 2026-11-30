@@ -11,6 +11,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "ShowChooser.h"
 
 //==============================================================================
 /*
@@ -18,12 +19,32 @@
 class Header  : public juce::Component
 {
 public:
-    Header();
+    Header(std::function<void(juce::File)>);
     ~Header() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    
+    void showChooserOnClick();
+    void addSoundFilesButtonClick();
+    void addMusicFilesButtonClick();
+    
+    void setDir(juce::File);
+    void setShow(juce::File);
+    void setFormats(juce::String);
 
 private:
+    juce::TextButton showChooserButton;
+    juce::DialogWindow::LaunchOptions showChooserWindow;
+    ShowChooser showChooser;
+    
+    juce::TextButton addSoundFilesButton;
+    juce::TextButton addMusicFilesButton;
+    
+    juce::File curShow;
+    std::unique_ptr<juce::FileChooser> fileChooser;
+    int flags;
+    std::function<void(juce::File)> hijackedCallback;
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Header)
 };

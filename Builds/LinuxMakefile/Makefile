@@ -78,6 +78,7 @@ OBJECTS_APP := \
   $(JUCE_OBJDIR)/Main_90ebc5c2.o \
   $(JUCE_OBJDIR)/MainComponent_a6ffb4a5.o \
   $(JUCE_OBJDIR)/MusicList_5b502444.o \
+  $(JUCE_OBJDIR)/ShowChooser_3b95cedf.o \
   $(JUCE_OBJDIR)/SoundGridItem_84186109.o \
   $(JUCE_OBJDIR)/BinaryData_ce4232d4.o \
   $(JUCE_OBJDIR)/include_juce_audio_basics_8a4e984a.o \
@@ -166,6 +167,11 @@ $(JUCE_OBJDIR)/MainComponent_a6ffb4a5.o: ../../Source/MainComponent.cpp
 $(JUCE_OBJDIR)/MusicList_5b502444.o: ../../Source/MusicList.cpp
 	-$(V_AT)mkdir -p $(@D)
 	@echo "Compiling MusicList.cpp"
+	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_APP) $(JUCE_CFLAGS_APP) -o "$@" -c "$<"
+
+$(JUCE_OBJDIR)/ShowChooser_3b95cedf.o: ../../Source/ShowChooser.cpp
+	-$(V_AT)mkdir -p $(@D)
+	@echo "Compiling ShowChooser.cpp"
 	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_APP) $(JUCE_CFLAGS_APP) -o "$@" -c "$<"
 
 $(JUCE_OBJDIR)/SoundGridItem_84186109.o: ../../Source/SoundGridItem.cpp

@@ -23,6 +23,8 @@
     </GROUP>
     <FILE id="irqgT4" name="MusicList.cpp" compile="1" resource="0" file="Source/MusicList.cpp"/>
     <FILE id="tz9aAM" name="MusicList.h" compile="0" resource="0" file="Source/MusicList.h"/>
+    <FILE id="qwIfFn" name="ShowChooser.cpp" compile="1" resource="0" file="Source/ShowChooser.cpp"/>
+    <FILE id="Ba5vHQ" name="ShowChooser.h" compile="0" resource="0" file="Source/ShowChooser.h"/>
     <FILE id="tfuj8a" name="SoundGridItem.cpp" compile="1" resource="0"
           file="Source/SoundGridItem.cpp"/>
     <FILE id="ZNK9eQ" name="SoundGridItem.h" compile="0" resource="0" file="Source/SoundGridItem.h"/>

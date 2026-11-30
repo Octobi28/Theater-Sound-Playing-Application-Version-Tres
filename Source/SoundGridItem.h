@@ -47,11 +47,12 @@ public:
         void ppClick();
         void swapPP();
         
+        double startPos;
         private:
             std::shared_ptr<Sound> sound;
             juce::TextButton ppButton;
             bool pop;
-            double startPos;
+            
         
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundGridItem)
     };

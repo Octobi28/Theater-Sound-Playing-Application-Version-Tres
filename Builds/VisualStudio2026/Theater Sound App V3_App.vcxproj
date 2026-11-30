@@ -152,6 +152,7 @@
     <ClCompile Include="..\..\Source\Main.cpp"/>
     <ClCompile Include="..\..\Source\MainComponent.cpp"/>
     <ClCompile Include="..\..\Source\MusicList.cpp"/>
+    <ClCompile Include="..\..\Source\ShowChooser.cpp"/>
     <ClCompile Include="..\..\Source\SoundGridItem.cpp"/>
     <ClCompile Include="C:\JUCE\modules\juce_audio_basics\audio_play_head\juce_AudioPlayHead.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
@@ -4034,6 +4035,7 @@
     <ClInclude Include="..\..\Source\Header.h"/>
     <ClInclude Include="..\..\Source\MainComponent.h"/>
     <ClInclude Include="..\..\Source\MusicList.h"/>
+    <ClInclude Include="..\..\Source\ShowChooser.h"/>
     <ClInclude Include="..\..\Source\SoundGridItem.h"/>
     <ClInclude Include="..\..\Source\Sounds.h"/>
     <ClInclude Include="C:\JUCE\modules\juce_audio_basics\audio_play_head\juce_AudioPlayHead.h"/>

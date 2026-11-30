@@ -3,7 +3,7 @@
 //==============================================================================
 
 
-MainComponent::MainComponent() : header{}, lSidebar{musicList}, rSidebar{soundGrid}, musicList{}, footer{&musicList, audioFormatManager}, musicViewport{"viewport for music lsiting its the viewport that lists the music in a vertical table of listed music with name and duration"}, soundGrid{}, soundViewport{"its the viewport for viewing the sounds so they display properly and work right and stuff"}, mainWorkingDirectory{juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("V3 Sound")}, mixer{}
+MainComponent::MainComponent() : header{[this](juce::File f){showChanged(f);}}, lSidebar{musicList}, rSidebar{soundGrid}, musicList{}, footer{&musicList, audioFormatManager}, musicViewport{"viewport for music lsiting its the viewport that lists the music in a vertical table of listed music with name and duration"}, soundGrid{}, soundViewport{"its the viewport for viewing the sounds so they display properly and work right and stuff"}, mainWorkingDirectory{juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("V3 Sound")}, mixer{}, mainCfg{nullptr}
 {
     
     //initialize all main components
@@ -34,31 +34,44 @@ MainComponent::MainComponent() : header{}, lSidebar{musicList}, rSidebar{soundGr
         setAudioChannels (2, 2);
     }
     
+    audioFormatManager.registerBasicFormats();
+    
     //set up files
     if(!mainWorkingDirectory.exists()){
         mainWorkingDirectory.createDirectory();
     }
-    if(!mainWorkingDirectory.getChildFile("sound").exists()){
-        mainWorkingDirectory.getChildFile("sound").createDirectory();
+    if(!mainWorkingDirectory.getChildFile("shows").exists()){
+        mainWorkingDirectory.getChildFile("shows").createDirectory();
     }
-    if(!mainWorkingDirectory.getChildFile("music").exists()){
-        mainWorkingDirectory.getChildFile("music").createDirectory();
+    if(mainWorkingDirectory.getChildFile("mainCfg.xml").exists()){
+        mainCfg = juce::parseXML(mainWorkingDirectory.getChildFile("mainCfg.xml"));
+        if (mainCfg->getStringAttribute("lastShow") != ""){
+            if(mainWorkingDirectory.getChildFile("shows").getChildFile(mainCfg->getStringAttribute("lastShow")).exists()){
+                showChanged(mainWorkingDirectory.getChildFile("shows").getChildFile(mainCfg->getStringAttribute("lastShow")));
+            }
+        }
     }
+    else{
+        mainWorkingDirectory.getChildFile("mainCfg.xml").create();
+        mainCfg = std::make_unique<juce::XmlElement>("MainConfig");
+        mainCfg->setAttribute("lastShow", "");
+    }
+    
+    header.setDir(mainWorkingDirectory.getChildFile("shows"));
     
     //add component audio
     mixer.addInputSource(&musicList, false);
     mixer.addInputSource(&soundGrid, false);
     
-    audioFormatManager.registerBasicFormats();
-    
-    soundGrid.makeList(makeSoundVector(mainWorkingDirectory.getChildFile("sound")));
-    musicList.makeList(makeSoundVector(mainWorkingDirectory.getChildFile("music")));
+    header.setFormats(audioFormatManager.getWildcardForAllFormats());
 }
 
 MainComponent::~MainComponent()
 {
     // This shuts down the audio device and clears the audio source.
     shutdownAudio();
+    mainCfg->setAttribute("lastShow", currentShowDirectory.getFileName());
+    mainCfg->writeTo(mainWorkingDirectory.getChildFile("mainCfg.xml"));
 }
 
 //==============================================================================
@@ -120,7 +133,7 @@ void MainComponent::resized()
     int msuicx = area.getWidth()/2;
     
     musicViewport.setBounds(area.removeFromLeft(msuicx));
-    musicList.setWidth(msuicx);
+    musicList.setWidth(musicViewport.getMaximumVisibleWidth());
     
     soundViewport.setBounds(area);
     soundGrid.setWidth(soundViewport.getWidth());
@@ -128,9 +141,15 @@ void MainComponent::resized()
 
 std::vector<std::shared_ptr<Sound>> MainComponent::makeSoundVector(juce::File folder){
     std::vector<std::shared_ptr<Sound>> sounds;
-    for (const auto& entry : juce::RangedDirectoryIterator (folder, true, "*", juce::File::findFiles)) {
-        if (audioFormatManager.findFormatForFileExtension(entry.getFile().getFileExtension()) != nullptr)
-            sounds.emplace_back(new Sound(entry.getFile(), audioFormatManager));
+    for (const auto& entry : juce::RangedDirectoryIterator (folder, true, audioFormatManager.getWildcardForAllFormats(), juce::File::findFiles)) {
+        sounds.emplace_back(new Sound(entry.getFile(), audioFormatManager));
     }
     return sounds;
+}
+
+void MainComponent::showChanged(juce::File newShowFolder){
+    currentShowDirectory = newShowFolder;
+    soundGrid.makeList(makeSoundVector(currentShowDirectory.getChildFile("sounds")));
+    musicList.makeList(makeSoundVector(currentShowDirectory.getChildFile("music")));
+    header.setShow(newShowFolder);
 }

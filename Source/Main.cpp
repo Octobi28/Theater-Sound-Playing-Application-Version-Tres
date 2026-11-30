@@ -8,7 +8,6 @@
 
 #include <JuceHeader.h>
 #include "MainComponent.h"
-#include "melatonin_inspector/melatonin_inspector.h"
 
 //==============================================================================
 class TheaterSoundAppV3Application  : public juce::JUCEApplication
@@ -76,7 +75,6 @@ public:
            #endif
             
                 setVisible (true);
-                inspector.setVisible(true);
             
         }
 
@@ -97,8 +95,6 @@ public:
 
     private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
-        
-            melatonin::Inspector inspector { *this, false };
         
     };
 

@@ -27,6 +27,8 @@ public:
     //==============================================================================
     void paint (juce::Graphics& g) override;
     void resized() override;
+    
+    void showChanged(juce::File);
 
 private:
     std::vector<std::shared_ptr<Sound>> makeSoundVector(juce::File folder);
@@ -43,6 +45,8 @@ private:
     juce::File mainWorkingDirectory;
     juce::AudioFormatManager audioFormatManager;
     juce::MixerAudioSource mixer;
+    juce::File currentShowDirectory;
+    std::unique_ptr<juce::XmlElement> mainCfg;
 
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
