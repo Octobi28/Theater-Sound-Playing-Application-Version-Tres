@@ -13,9 +13,11 @@ MainComponent::MainComponent() : header{[this](juce::File f){showChanged(f);}}, 
     addAndMakeVisible(rSidebar);
     
     addAndMakeVisible(musicViewport);
+    musicViewport.getVerticalScrollBar().setAutoHide(false);
     musicViewport.setViewedComponent(&musicList, false);
     
     addAndMakeVisible(soundViewport);
+    soundViewport.getVerticalScrollBar().setAutoHide(false);
     soundViewport.setViewedComponent(&soundGrid, false);
     
     
@@ -136,7 +138,7 @@ void MainComponent::resized()
     musicList.setWidth(musicViewport.getMaximumVisibleWidth());
     
     soundViewport.setBounds(area);
-    soundGrid.setWidth(soundViewport.getWidth());
+    soundGrid.setWidth(musicViewport.getMaximumVisibleWidth());
 }
 
 std::vector<std::shared_ptr<Sound>> MainComponent::makeSoundVector(juce::File folder){

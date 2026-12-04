@@ -14,7 +14,7 @@
 //==============================================================================
 int ShowChooser::selected {0};
 
-ShowChooser::ShowChooser(std::function<void(juce::File)> cback) : directory{}, tableViewport{""}, table{}, stringEnter{new juce::DialogWindow::LaunchOptions()}, strDia{stringEnter}, rename{"Rename"}, newShow{"New Show"}, importShow{"Import Show"}, cancel{"Cancel"}, confirm{"Confirm"}
+ShowChooser::ShowChooser(std::function<void(juce::File)> cback) : directory{}, tableViewport{""}, table{}, stringEnter{new juce::DialogWindow::LaunchOptions()}, strDia{stringEnter}, zipOpener{new juce::FileChooser("Choose Zip To Open", juce::File::getSpecialLocation(juce::File::userDocumentsDirectory), "*.zip")}, rename{"Rename"}, newShow{"New Show"}, importShow{"Import Show"}, cancel{"Cancel"}, confirm{"Confirm"}
 {
     showChangeCallback = cback;
     
@@ -127,7 +127,16 @@ void ShowChooser::newShowCallback(juce::String name){
 }
 
 void ShowChooser::importShowClick(){
-    
+    zipOpener->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fileChoice){
+        auto file = fileChoice.getResult();
+        juce::ZipFile zipFile {file};
+        juce::File f {"." + juce::File::getSeparatorString() + zipFile.getEntry(0)->filename};
+        if (f.getParentDirectory().getFileName() == "music" ||
+            f.getParentDirectory().getFileName() == "sounds" ||
+            f.getParentDirectory().getFileName() == "config")
+            zipFile.uncompressTo(directory);
+        refresh();
+    });
 }
 
 void ShowChooser::cancelClick(){

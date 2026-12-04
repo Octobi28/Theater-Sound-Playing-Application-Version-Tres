@@ -38,6 +38,21 @@ public:
     class SoundGridItem : public juce::Component
     {
         public:
+        
+        class SoundAudioVisualizer : public juce::Component{
+            public:
+            SoundAudioVisualizer(std::shared_ptr<Sound>);
+            
+            void paint(juce::Graphics&) override;
+            void resized () override;
+            
+            private:
+            std::shared_ptr<Sound> sound;
+            
+            JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundAudioVisualizer)
+        };
+        
+        
             SoundGridItem(std::shared_ptr<Sound>);
 
             void paint (juce::Graphics&) override;
@@ -46,12 +61,27 @@ public:
             
         void ppClick();
         void swapPP();
+        void stopClick();
+        void loopClick();
+        void volumeUpdate();
+        void startPosUpdate();
         
         double startPos;
+        
         private:
-            std::shared_ptr<Sound> sound;
-            juce::TextButton ppButton;
-            bool pop;
+        std::shared_ptr<Sound> sound;
+        
+        juce::TextButton ppButton;
+        juce::TextButton stopButton;
+        juce::ToggleButton loopButton;
+        juce::Label soundNameLabel;
+        juce::Label volumeSliderLabel;
+        juce::Label startPosSliderLabel;
+        juce::Slider volumeSlider;
+        juce::Slider startPosSlider;
+        SoundAudioVisualizer vis;
+        
+        bool pop;
             
         
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundGridItem)
@@ -64,8 +94,8 @@ private:
     int cols;
     int rows;
     int itemWidth;
-    const static int minWidth = 128;
-    const static int itemHeight = 128;
+    const static int minWidth = 196;
+    const static int itemHeight = 196;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundGrid)
 };

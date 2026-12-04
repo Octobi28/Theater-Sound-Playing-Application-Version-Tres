@@ -28,6 +28,7 @@ public:
     void showChooserOnClick();
     void addSoundFilesButtonClick();
     void addMusicFilesButtonClick();
+    void exportShowAsZipButtonClick();
     
     void setDir(juce::File);
     void setShow(juce::File);
@@ -40,9 +41,11 @@ private:
     
     juce::TextButton addSoundFilesButton;
     juce::TextButton addMusicFilesButton;
+    juce::TextButton exportShowAsZipButton;
     
     juce::File curShow;
     std::unique_ptr<juce::FileChooser> fileChooser;
+    std::unique_ptr<juce::FileChooser> zipChooser;
     int flags;
     std::function<void(juce::File)> hijackedCallback;
     

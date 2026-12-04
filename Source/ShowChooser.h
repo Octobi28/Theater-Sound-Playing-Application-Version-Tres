@@ -114,6 +114,7 @@ private:
     std::shared_ptr<juce::DialogWindow::LaunchOptions> stringEnter;
     StringDialogue strDia;
     std::function<void(juce::File)> showChangeCallback;
+    std::unique_ptr<juce::FileChooser> zipOpener;
     
     juce::TextButton rename;
     juce::TextButton newShow;

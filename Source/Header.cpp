@@ -12,7 +12,7 @@
 #include "Header.h"
 
 //==============================================================================
-Header::Header(std::function<void(juce::File)> call) : showChooserButton{"Shows"}, showChooserWindow{}, showChooser{call}, addSoundFilesButton{"Add Sounds"}, addMusicFilesButton{"Add Music"}, curShow{}, fileChooser{nullptr}, flags{juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems}, hijackedCallback{call}
+Header::Header(std::function<void(juce::File)> call) : showChooserButton{"Shows"}, showChooserWindow{}, showChooser{call}, addSoundFilesButton{"Add Sounds"}, addMusicFilesButton{"Add Music"}, exportShowAsZipButton{"Export"}, curShow{}, fileChooser{nullptr}, zipChooser{new juce::FileChooser("Choose Export Location", juce::File::getSpecialLocation(juce::File::userDocumentsDirectory), "*.zip")}, flags{juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems}, hijackedCallback{call}
 {
     addAndMakeVisible(showChooserButton);
     showChooserButton.onClick = [this](){showChooserOnClick();};
@@ -22,6 +22,9 @@ Header::Header(std::function<void(juce::File)> call) : showChooserButton{"Shows"
     
     addAndMakeVisible(addMusicFilesButton);
     addMusicFilesButton.onClick = [this](){addMusicFilesButtonClick();};
+    
+    addAndMakeVisible(exportShowAsZipButton);
+    exportShowAsZipButton.onClick = [this](){exportShowAsZipButtonClick();};
     
     showChooser.setBounds(0, 0, 480, 480);
     showChooser.setWantsKeyboardFocus(true);
@@ -67,6 +70,8 @@ void Header::resized()
     addSoundFilesButton.setBounds(area.removeFromLeft(96));
     area.reduce(10,0);
     addMusicFilesButton.setBounds(area.removeFromLeft(96));
+    area.reduce(10,0);
+    exportShowAsZipButton.setBounds(area.removeFromLeft(96));
 }
 
 void Header::showChooserOnClick(){
@@ -111,4 +116,18 @@ void Header::addSoundFilesButtonClick(){
             hijackedCallback(curShow);
         });
     }
+}
+
+void Header::exportShowAsZipButtonClick(){
+    zipChooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fileChoice){
+        auto file = fileChoice.getResult();
+        juce::FileOutputStream stream {file};
+        juce::ZipFile::Builder builder {};
+        
+        for (juce::File f : curShow.findChildFiles(juce::File::findFiles, true)){
+            builder.addFile(f, 6, f.getRelativePathFrom(curShow.getParentDirectory()));
+        }
+        
+        builder.writeToStream(stream, nullptr);
+    });
 }
