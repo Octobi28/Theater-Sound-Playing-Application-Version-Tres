@@ -25,12 +25,6 @@ SoundGrid::~SoundGrid()
 
 void SoundGrid::paint (juce::Graphics& g)
 {
-    /* This demo code just fills the component's background and
-       draws some placeholder text to get you started.
-
-       You should replace everything in this method with your own
-       drawing code..
-    */
 
     g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));   // draw some placeholder text
 }
@@ -60,8 +54,9 @@ void SoundGrid::setWidth(int w){
     resized();
 }
 
-void SoundGrid::makeList(std::vector<std::shared_ptr<Sound>> s){
+void SoundGrid::makeList(std::vector<std::shared_ptr<Sound>> s, juce::File f){
     //turns a vector of sounds in a vector of components
+    curShow = f;
     if (sounds.size() != 0){
         for (int i = 0; i < sounds.size(); i++) {
             removeChildComponent(sounds[i].get());
@@ -71,7 +66,7 @@ void SoundGrid::makeList(std::vector<std::shared_ptr<Sound>> s){
     }
     
     for (int i = 0; i < s.size(); i++) {
-        sounds.emplace_back(new SoundGridItem(s[i]));
+        sounds.emplace_back(new SoundGridItem(s[i], curShow));
         addAndMakeVisible(sounds.back().get());
         mixer.addInputSource(sounds.back().get()->getSound().get(), false);
         sounds.back().get()->getSound()->sound.addChangeListener(this);
@@ -125,7 +120,7 @@ void SoundGrid::releaseResources (){
 
 //=============================================================================================
 
-SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s) : sound{s}, ppButton{"Play"}, stopButton{"||"}, loopButton{"<-"}, soundNameLabel{"", sound->name}, volumeSliderLabel{"","Volume"}, startPosSliderLabel{"","Start: "}, volumeSlider{}, startPosSlider{}, vis{s}
+SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s, juce::File f) : sound{s}, curShow{f}, ppButton{"Play"}, stopButton{"||"}, loopButton{"<-"}, soundNameLabel{"", sound->name}, volumeSliderLabel{"","Volume"}, startPosSliderLabel{"","Start: "}, volumeSlider{}, startPosSlider{}, vis{s}
 {
     addAndMakeVisible(ppButton);
     ppButton.onClick = [this](){ppClick();};
@@ -141,19 +136,42 @@ SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s) : sound{s}, pp
     addAndMakeVisible(startPosSliderLabel);
     
     addAndMakeVisible(volumeSlider);
-    volumeSlider.setRange(0, 100, 1);
+    volumeSlider.setRange(0, 200, 1);
     volumeSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 36, volumeSlider.getTextBoxHeight());
-    volumeSlider.onDragEnd = [this](){volumeUpdate();};
+    volumeSlider.onValueChange = [this](){volumeUpdate();};
     
     addAndMakeVisible(startPosSlider);
     startPosSlider.setRange(0, sound->sound.getLengthInSeconds(), 0.25);
     startPosSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 32+(volumeSliderLabel.getWidth()-startPosSliderLabel.getWidth()), startPosSlider.getTextBoxHeight());
-    startPosSlider.onDragEnd = [this](){startPosUpdate();};
+    startPosSlider.onValueChange = [this](){startPosUpdate();};
     
     addAndMakeVisible(vis);
     
     pop = false;
-    startPos = 0.0;
+    //==========
+    if (curShow.getChildFile("config").getChildFile(sound->name + "_effect.xml").exists()){
+        std::unique_ptr<juce::XmlElement> xml = juce::parseXML(curShow.getChildFile("config").getChildFile(sound->name + "_effect.xml"));
+        volumeSlider.setValue(xml->getIntAttribute("volume"));
+        startPosSlider.setValue(xml->getDoubleAttribute("startPos"));
+        loopButton.setToggleState(xml->getBoolAttribute("looping"), juce::sendNotificationSync);
+    }
+    else{
+        
+        volumeSlider.setValue(100);
+        startPosSlider.setValue(0);
+        loopButton.setToggleState(false, juce::sendNotificationSync);
+    }
+    //==========
+    startPos = startPosSlider.getValue();
+    vis.startPos = startPos;
+}
+
+SoundGrid::SoundGridItem::~SoundGridItem(){
+    juce::XmlElement xml {sound->name + "_effectSettings"};
+    xml.setAttribute("volume", volumeSlider.getValue());
+    xml.setAttribute("startPos", startPosSlider.getValue());
+    xml.setAttribute("looping", loopButton.getToggleState());
+    xml.writeTo(curShow.getChildFile("config").getChildFile(sound->name + "_effect.xml"));
 }
 
 void SoundGrid::SoundGridItem::paint(juce::Graphics &g){
@@ -209,7 +227,7 @@ void SoundGrid::SoundGridItem::resized(){
     
     
     area.removeFromTop(5);
-        area.removeFromTop(40);
+    vis.setBounds(area.removeFromTop(40));
     
     area.removeFromTop(5);
     auto sub2 = area.removeFromTop(32);
@@ -240,6 +258,7 @@ void SoundGrid::SoundGridItem::ppClick(){
     if (!pop){
         sound->sound.start();
         swapPP();
+        vis.start();
     }
     else {
         sound->sound.stop();
@@ -264,28 +283,44 @@ void SoundGrid::SoundGridItem::stopClick(){
 }
 
 void SoundGrid::SoundGridItem::loopClick(){
-    
+    sound->newSource->setLooping(loopButton.getToggleState());
 }
 
 void SoundGrid::SoundGridItem::volumeUpdate(){
-    
+    sound->sound.setGain(volumeSlider.getValue()/100);
 }
 
 void SoundGrid::SoundGridItem::startPosUpdate(){
     startPos = startPosSlider.getValue();
+    sound->sound.setPosition(startPos);
+    vis.startPos = startPos;
+    vis.repaint();
 }
 
 //=============================================================================================
 
-SoundGrid::SoundGridItem::SoundAudioVisualizer::SoundAudioVisualizer(std::shared_ptr<Sound> s) : sound{s}{
-    sound->registerCallback([this](){repaint();});
-}
+SoundGrid::SoundGridItem::SoundAudioVisualizer::SoundAudioVisualizer(std::shared_ptr<Sound> s) : sound{s}{}
 
 void SoundGrid::SoundGridItem::SoundAudioVisualizer::paint(juce::Graphics &g){
     g.setColour(juce::Colours::black);
     g.fillRect((sound->sound.getCurrentPosition() / sound->sound.getLengthInSeconds()) * getWidth(), 0, 2, getHeight());
+    g.drawRect(getLocalBounds());
 }
 
 void SoundGrid::SoundGridItem::SoundAudioVisualizer::resized(){
     
+}
+
+void SoundGrid::SoundGridItem::SoundAudioVisualizer::timerCallback(){
+    repaint();
+    if (sound->sound.hasStreamFinished()){
+        stopTimer();
+    }
+    if (sound->sound.isLooping() && sound->sound.getCurrentPosition() < startPos){
+        sound->sound.setPosition(startPos);
+    }
+}
+
+void SoundGrid::SoundGridItem::SoundAudioVisualizer::start(){
+    startTimer(20);
 }

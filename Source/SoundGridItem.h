@@ -25,7 +25,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void setWidth(int w);
-    void makeList(std::vector<std::shared_ptr<Sound>>);
+    void makeList(std::vector<std::shared_ptr<Sound>>, juce::File);
     void calcGrid();
     void changeListenerCallback (juce::ChangeBroadcaster* source) override;
     
@@ -33,27 +33,32 @@ public:
     void getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill) override;
     void releaseResources () override;
     
-
-    
     class SoundGridItem : public juce::Component
     {
         public:
         
-        class SoundAudioVisualizer : public juce::Component{
+        class SoundAudioVisualizer : public juce::Component, public juce::Timer
+        {
             public:
             SoundAudioVisualizer(std::shared_ptr<Sound>);
             
             void paint(juce::Graphics&) override;
             void resized () override;
+            void timerCallback() override;
+            void start();
             
+            double startPos;
             private:
             std::shared_ptr<Sound> sound;
+            
+            
             
             JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundAudioVisualizer)
         };
         
         
-            SoundGridItem(std::shared_ptr<Sound>);
+            SoundGridItem(std::shared_ptr<Sound>, juce::File);
+            ~SoundGridItem() override;
 
             void paint (juce::Graphics&) override;
             void resized() override;
@@ -70,6 +75,7 @@ public:
         
         private:
         std::shared_ptr<Sound> sound;
+        juce::File curShow;
         
         juce::TextButton ppButton;
         juce::TextButton stopButton;
@@ -94,6 +100,7 @@ private:
     int cols;
     int rows;
     int itemWidth;
+    juce::File curShow;
     const static int minWidth = 196;
     const static int itemHeight = 196;
     

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="DgYTxg" name="Theater Sound App V3" projectType="guiapp"
-              useAppConfig="0" addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+              useAppConfig="0" addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1"
+              cppLanguageStandard="20">
   <MAINGROUP id="v4Wfou" name="Theater Sound App V3">
     <GROUP id="{13A205F8-2C28-44E6-FE53-F0CEE4CC2FAD}" name="Assets">
       <FILE id="uhrEec" name="next.png" compile="0" resource="1" file="Assets/next.png"/>

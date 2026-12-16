@@ -27,7 +27,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void setWidth(int w);
-    void makeList(std::vector<std::shared_ptr<Sound>>);
+    void makeList(std::vector<std::shared_ptr<Sound>>, juce::File);
     
     void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
     void getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill) override;
@@ -40,22 +40,29 @@ public:
     void changeListenerCallback (juce::ChangeBroadcaster* source) override;
     
     void modSelected(int, bool);
+    void modList(int caller, bool updown);
     std::shared_ptr<Sound> getSelectedSound();
 
 private:
     
     class Line : public juce::Component
     {
-    public:
-        
-        Line(std::shared_ptr<Sound> m, int n);
+        public:
+        Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement>, std::function<void(int, bool)>, bool last);
+        ~Line();
 
         void paint (juce::Graphics&) override;
+        void resized() override;
         std::shared_ptr<Sound> getSound();
+        void calcButtons(std::function<void(int, bool)> func, bool);
         
-    private:
-        std::shared_ptr<Sound> music;
         int num;
+        private:
+        std::shared_ptr<Sound> music;
+        std::shared_ptr<juce::XmlElement> xml;
+        juce::TextButton upButton;
+        juce::TextButton downButton;
+        
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Line)
     };
     
@@ -66,6 +73,8 @@ private:
     juce::AudioFormatManager audioFormatManager;
     juce::MixerAudioSource mixer;
     std::function<void(int)> callback;
+    juce::File curShow;
+    std::shared_ptr<juce::XmlElement> xml;
     static int selected;
     static bool playing;
     

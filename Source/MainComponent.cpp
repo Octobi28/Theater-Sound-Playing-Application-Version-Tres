@@ -151,7 +151,7 @@ std::vector<std::shared_ptr<Sound>> MainComponent::makeSoundVector(juce::File fo
 
 void MainComponent::showChanged(juce::File newShowFolder){
     currentShowDirectory = newShowFolder;
-    soundGrid.makeList(makeSoundVector(currentShowDirectory.getChildFile("sounds")));
-    musicList.makeList(makeSoundVector(currentShowDirectory.getChildFile("music")));
+    soundGrid.makeList(makeSoundVector(currentShowDirectory.getChildFile("sounds")), currentShowDirectory);
+    musicList.makeList(makeSoundVector(currentShowDirectory.getChildFile("music")), currentShowDirectory);
     header.setShow(newShowFolder);
 }

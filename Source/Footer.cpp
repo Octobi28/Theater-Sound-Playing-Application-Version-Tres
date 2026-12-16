@@ -70,6 +70,10 @@ void Footer::paint (juce::Graphics& g)
         while (!thumbnail.isFullyLoaded()){}
         thumbnail.drawChannel(g, rect, 0, song->sound.getLengthInSeconds(), 0, 1.0f);
     }
+    g.setColour(juce::Colours::black);
+    if (song != nullptr){
+        g.fillRect(((song->sound.getCurrentPosition() / song->sound.getLengthInSeconds()) * rect.getWidth()) + rect.getX(), rect.getY(), 2, rect.getHeight());
+    }
 }
 
 void Footer::resized()
@@ -87,9 +91,21 @@ void Footer::resized()
     next.setBounds(otherRect.removeFromRight(32));
 }
 
+void Footer::timerCallback() {
+    repaint();
+    if(song->sound.hasStreamFinished()){
+        stopTimer();
+    }
+}
+
+//=============================================================================================
+
 void Footer::ppClick(MusicList* list){
     swapPP();
     list->ppButton(pop);
+    if(!pop){
+        startTimer(20);
+    }
 }
 
 void Footer::nextClick(MusicList* list){
@@ -100,6 +116,8 @@ void Footer::prevClick(MusicList* list){
     list->prevButton();
     repaint();
 }
+
+//=============================================================================================
 
 void Footer::swapPP(){
     if(pop){

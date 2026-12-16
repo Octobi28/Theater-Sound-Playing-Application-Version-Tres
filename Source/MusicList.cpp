@@ -21,6 +21,8 @@ MusicList::MusicList() : music{}, width{}
 
 MusicList::~MusicList()
 {
+    music.clear();
+    xml->writeTo(curShow.getChildFile("config").getChildFile("musicOrder.xml"));
 }
 
 void MusicList::setCallback(std::function<void(int)> cback){
@@ -48,7 +50,17 @@ void MusicList::setWidth(int w){
     resized();
 }
 
-void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s){
+void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s, juce::File f){
+    if (xml != nullptr && xml->hasAttribute(s[0]->name)){
+        xml->writeTo(curShow.getChildFile("config").getChildFile("musicOrder.xml"));
+    }
+    
+    curShow = f;
+    xml = juce::parseXML(curShow.getChildFile("config").getChildFile("musicOrder.xml"));
+    if (xml == nullptr){
+        xml = std::make_shared<juce::XmlElement>("MusicOrder");
+    }
+    
     //makes all the components for displaying a new table based on given vector
     if (music.size() != 0){
         for (int i = 0; i < music.size(); i++) {
@@ -58,11 +70,18 @@ void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s){
         mixer.removeAllInputs();
     }
     for (int i = 0; i < s.size(); i++) {
-        music.emplace_back(new Line(s[i], i));
-        addAndMakeVisible(music.back().get());\
+        int x = xml->getNumAttributes();
+        int z;
+        if(xml->hasAttribute(s[i]->name)){
+            z = xml->getIntAttribute(s[i]->name);
+        }
+        else {z = x; x++;}
+        music.emplace_back(new Line(s[i], z, xml, [this](int x, bool y){modList(x, y);}, z==s.size()-1?true:false));
+        addAndMakeVisible(music.back().get());
         mixer.addInputSource(music.back().get()->getSound().get(), false);
         music.back().get()->getSound()->sound.addChangeListener(this);
     }
+    std::ranges::sort(music, {}, &Line::num);
     setWidth(width);
 }
 
@@ -109,7 +128,7 @@ void MusicList::changeListenerCallback (juce::ChangeBroadcaster* source){
     for (int i = 0; i < music.size(); i++){
         if (&music[i]->getSound()->sound == source){
             playing = music[i]->getSound()->sound.isPlaying();
-            if (!playing){
+            if (!playing && music[i]->getSound()->sound.hasStreamFinished()){
                 modSelected(1, false);
                 callback(0);
                 callback(1);
@@ -146,7 +165,35 @@ void MusicList::modSelected(int num, bool absolute){
     repaint();
 }
 
-MusicList::Line::Line(std::shared_ptr<Sound> m, int n) : music{m}, num{n}{}
+void MusicList::modList(int caller, bool up){
+    if ((caller != 0  && up) || (caller != music.size()-1 && !up)){
+        int x;
+        if (up){
+            x = -1;
+        }
+        else {
+            x = 1;
+        }
+        music[caller]->num += x;
+        music[caller]->calcButtons([this](int x, bool y){modList(x, y);}, music[caller]->num==music.size()-1);
+        music[caller + x]->num -= x;
+        music[caller + x]->calcButtons([this](int x, bool y){modList(x, y);}, music[caller + x]->num==music.size()-1);
+        std::swap(music[caller], music[caller + x]);
+        
+        resized();
+    }
+}
+
+//=======================================================
+
+MusicList::Line::Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement> element, std::function<void(int, bool)> func, bool last) : num{n}, music{m}, xml{element}, upButton{"u"}, downButton{"d"}
+{
+    calcButtons(func, last);
+}
+
+MusicList::Line::~Line(){
+    xml->setAttribute(music->name, num);
+}
 
 void MusicList::Line::paint(juce::Graphics& g){
     //draw each individual track on the table
@@ -172,6 +219,31 @@ void MusicList::Line::paint(juce::Graphics& g){
     g.drawText(durstr, getLocalBounds().reduced(xPadding, yPadding), juce::Justification::right);
 }
 
+void MusicList::Line::resized(){
+    auto area = getLocalBounds();
+    area.reduce(5, 5);
+    area.removeFromLeft(24);
+    
+    upButton.setBounds(area.removeFromLeft(area.getHeight()));
+    downButton.setBounds(area.removeFromLeft(area.getHeight()));
+}
+
+void MusicList::Line::calcButtons(std::function<void(int, bool)> func, bool last){
+    removeAllChildren();
+    
+    if (num != 0){
+        addAndMakeVisible(upButton);
+        upButton.onClick = [this, func](){func(num, true);};
+    }
+    
+    if (!last){
+        addAndMakeVisible(downButton);
+        downButton.onClick = [this, func](){func(num, false);};
+    }
+}
+
+//=======================================================
+
 std::shared_ptr<Sound> MusicList::Line::getSound(){
     return music;
 }
@@ -182,3 +254,5 @@ std::shared_ptr<Sound> MusicList::getSelectedSound(){
     }
     return nullptr;
 }
+
+

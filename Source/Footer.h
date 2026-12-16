@@ -16,14 +16,17 @@
 //==============================================================================
 /*
 */
-class Footer  : public juce::Component
+class Footer  : public juce::Component, public juce::Timer
 {
 public:
+    
     Footer(MusicList* list, juce::AudioFormatManager& manager);
     ~Footer() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    
+    void timerCallback() override;
     
     void ppClick(MusicList*);
     void nextClick(MusicList*);
