@@ -12,11 +12,12 @@
 #include "MusicList.h"
 
 //==============================================================================
-int MusicList::selected = 0;
+int MusicList::selected {0};
 bool MusicList::playing = false;
 
 MusicList::MusicList() : music{}, width{}
 {
+    setInterceptsMouseClicks(false, true);
 }
 
 MusicList::~MusicList()
@@ -76,7 +77,7 @@ void MusicList::makeList(std::vector<std::shared_ptr<Sound>> s, juce::File f){
             z = xml->getIntAttribute(s[i]->name);
         }
         else {z = x; x++;}
-        music.emplace_back(new Line(s[i], z, xml, [this](int x, bool y){modList(x, y);}, z==s.size()-1?true:false));
+        music.emplace_back(new Line(s[i], z, xml, [this](int x, bool y){modList(x, y);}, z==s.size()-1, [this](int x, bool y){modSelected(x, y);}));
         addAndMakeVisible(music.back().get());
         mixer.addInputSource(music.back().get()->getSound().get(), false);
         music.back().get()->getSound()->sound.addChangeListener(this);
@@ -160,9 +161,15 @@ void MusicList::modSelected(int num, bool absolute){
             selected = ((int)music.size()) - 1;
         }
     }
-    music[selected]->getSound()->sound.setPosition(0.0);
+    getSelectedSound()->sound.setPosition(0.0);
     callback(1);
+    
     repaint();
+    std::cout << "the song selected is position " << selected << " and the vector is currently: ";
+    for (int i = 0; i < music.size(); i++){
+        std::cout << ", " << music[i]->getSound()->name;
+    }
+    std::cout << "\n";
 }
 
 void MusicList::modList(int caller, bool up){
@@ -174,11 +181,21 @@ void MusicList::modList(int caller, bool up){
         else {
             x = 1;
         }
+        int num1 {music[caller]->num};
+        int num2 {music[caller + x]->num};
+        
         music[caller]->num += x;
         music[caller]->calcButtons([this](int x, bool y){modList(x, y);}, music[caller]->num==music.size()-1);
         music[caller + x]->num -= x;
         music[caller + x]->calcButtons([this](int x, bool y){modList(x, y);}, music[caller + x]->num==music.size()-1);
         std::swap(music[caller], music[caller + x]);
+        
+        if (selected == num1){
+            modSelected(x, false);
+        }
+        else if (selected == num2){
+            modSelected(-x, false);
+        }
         
         resized();
     }
@@ -186,7 +203,7 @@ void MusicList::modList(int caller, bool up){
 
 //=======================================================
 
-MusicList::Line::Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement> element, std::function<void(int, bool)> func, bool last) : num{n}, music{m}, xml{element}, upButton{"u"}, downButton{"d"}
+MusicList::Line::Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement> element, std::function<void(int, bool)> func, bool last, std::function<void(int, bool)> select) : num{n}, music{m}, xml{element}, upButton{"u"}, downButton{"d"}, selMod{select}
 {
     calcButtons(func, last);
 }
@@ -226,6 +243,10 @@ void MusicList::Line::resized(){
     
     upButton.setBounds(area.removeFromLeft(area.getHeight()));
     downButton.setBounds(area.removeFromLeft(area.getHeight()));
+}
+
+void MusicList::Line::mouseDown(const juce::MouseEvent &event){
+    selMod(num, true);
 }
 
 void MusicList::Line::calcButtons(std::function<void(int, bool)> func, bool last){

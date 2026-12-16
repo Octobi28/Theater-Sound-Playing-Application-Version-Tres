@@ -43,16 +43,18 @@ public:
     void modList(int caller, bool updown);
     std::shared_ptr<Sound> getSelectedSound();
 
+    static int selected;
 private:
     
     class Line : public juce::Component
     {
         public:
-        Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement>, std::function<void(int, bool)>, bool last);
+        Line(std::shared_ptr<Sound> m, int n, std::shared_ptr<juce::XmlElement>, std::function<void(int, bool)> updown, bool last, std::function<void(int, bool)> select);
         ~Line();
 
         void paint (juce::Graphics&) override;
         void resized() override;
+        void mouseDown(const juce::MouseEvent& event) override;
         std::shared_ptr<Sound> getSound();
         void calcButtons(std::function<void(int, bool)> func, bool);
         
@@ -62,6 +64,7 @@ private:
         std::shared_ptr<juce::XmlElement> xml;
         juce::TextButton upButton;
         juce::TextButton downButton;
+        std::function<void(int, bool)> selMod;
         
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Line)
     };
@@ -75,7 +78,6 @@ private:
     std::function<void(int)> callback;
     juce::File curShow;
     std::shared_ptr<juce::XmlElement> xml;
-    static int selected;
     static bool playing;
     
     static const int rowHeight = 32;
