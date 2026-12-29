@@ -32,11 +32,11 @@ public:
     void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
     void getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill) override;
     void releaseResources () override;
+    void volChange(int);
+    float getCurrentPeak(int);
     
-    class SoundGridItem : public juce::Component
+    struct SoundGridItem : public juce::Component
     {
-        public:
-        
         class SoundAudioVisualizer : public juce::Component, public juce::Timer
         {
             public:
@@ -72,8 +72,6 @@ public:
         void startPosUpdate();
         
         double startPos;
-        
-        private:
         std::shared_ptr<Sound> sound;
         juce::File curShow;
         
@@ -101,6 +99,9 @@ private:
     int rows;
     int itemWidth;
     juce::File curShow;
+    std::atomic<float> curPeak0;
+    std::atomic<float> curPeak1;
+    static int volume;
     const static int minWidth = 196;
     const static int itemHeight = 196;
     

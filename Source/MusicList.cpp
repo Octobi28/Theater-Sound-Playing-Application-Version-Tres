@@ -92,9 +92,14 @@ void MusicList::prepareToPlay (int samplesPerBlockExpected, double sampleRate){
     mixer.prepareToPlay(samplesPerBlockExpected, sampleRate);
 }
 void MusicList::getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill){
+    getSelectedSound()->sound.setGain((float)volume/100);
+    
     mixer.getNextAudioBlock(bufferToFill);
-    if (!playing){
+    if (!getSelectedSound()->sound.isPlaying()){
         bufferToFill.clearActiveBufferRegion();
+    }
+    else {
+        curPeak0.store(bufferToFill.buffer->getMagnitude(0, bufferToFill.startSample, bufferToFill.numSamples), std::memory_order_relaxed);
     }
 }
 void MusicList::releaseResources (){
@@ -105,14 +110,25 @@ void MusicList::releaseResources (){
     mixer.releaseResources();
 }
 
+void MusicList::volumeChanged(int v){
+    volume = v;
+}
+
+float MusicList::getCurrentPeak(int channel){
+    if (channel == 0){
+        return curPeak0.load(std::memory_order_relaxed);
+    }
+    return curPeak1.load(std::memory_order_relaxed);
+}
+
 //=======================================================
 
 void MusicList::ppButton(bool pop){
     if (!pop){
-        music[selected]->getSound()->sound.start();
+        getSelectedSound()->sound.start();
     }
     else{
-        music[selected]->getSound()->sound.stop();
+        getSelectedSound()->sound.stop();
     }
     
 }
@@ -133,6 +149,8 @@ void MusicList::changeListenerCallback (juce::ChangeBroadcaster* source){
                 modSelected(1, false);
                 callback(0);
                 callback(1);
+                curPeak0.store(0);
+                curPeak1.store(0);
             }
         }
     }
@@ -141,8 +159,8 @@ void MusicList::changeListenerCallback (juce::ChangeBroadcaster* source){
 //=======================================================
 
 void MusicList::modSelected(int num, bool absolute){
-    music[selected]->getSound()->sound.stop();
-    music[selected]->getSound()->sound.setPosition(0.0);
+    getSelectedSound()->sound.stop();
+    getSelectedSound()->sound.setPosition(0.0);
     if (absolute && num >= 0 && num < music.size()){
         if (num < 0){
             num = 0;
@@ -165,11 +183,6 @@ void MusicList::modSelected(int num, bool absolute){
     callback(1);
     
     repaint();
-    std::cout << "the song selected is position " << selected << " and the vector is currently: ";
-    for (int i = 0; i < music.size(); i++){
-        std::cout << ", " << music[i]->getSound()->name;
-    }
-    std::cout << "\n";
 }
 
 void MusicList::modList(int caller, bool up){

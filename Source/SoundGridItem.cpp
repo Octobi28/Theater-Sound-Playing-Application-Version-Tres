@@ -14,6 +14,7 @@
 //==============================================================================
 
 bool SoundGrid::playing = false;
+int SoundGrid::volume = 100;
 
 SoundGrid::SoundGrid()
 {
@@ -93,6 +94,8 @@ void SoundGrid::changeListenerCallback (juce::ChangeBroadcaster* source){
                 sounds[i]->swapPP();
                 if (sounds[i]->getSound()->sound.hasStreamFinished()){
                     sounds[i]->getSound()->sound.setPosition(sounds[i]->startPos);
+                    curPeak0.store(0);
+                    curPeak1.store(0);
                 }
             }
         }
@@ -106,9 +109,21 @@ void SoundGrid::prepareToPlay (int samplesPerBlockExpected, double sampleRate){
 }
 void SoundGrid::getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill){
     mixer.getNextAudioBlock(bufferToFill);
-    if (!playing){
+    bool play = false;
+    for (int i = 0; i < sounds.size(); i++){
+        if (sounds[i]->getSound()->sound.isPlaying())
+            play = true;
+    }
+    if (!play){
         bufferToFill.clearActiveBufferRegion();
     }
+    else {
+        curPeak0.store(bufferToFill.buffer->getMagnitude(0, bufferToFill.startSample, bufferToFill.numSamples), std::memory_order_relaxed);
+    }
+    
+    
+    //curPeak1.store(bufferToFill.buffer->getMagnitude(1, bufferToFill.startSample, bufferToFill.numSamples), std::memory_order_relaxed);
+    
 }
 void SoundGrid::releaseResources (){
     mixer.removeAllInputs();
@@ -118,9 +133,23 @@ void SoundGrid::releaseResources (){
     mixer.releaseResources();
 }
 
+void SoundGrid::volChange(int v){
+    volume = v;
+    for (int i = 0; i < sounds.size(); i++){
+        sounds[i]->getSound()->sound.setGain(((float)volume/100)*((float)sounds[i]->volumeSlider.getValue()/100));
+    }
+}
+
+float SoundGrid::getCurrentPeak(int channel){
+    if (channel == 0){
+        return curPeak0.load(std::memory_order_relaxed);
+    }
+    return curPeak1.load(std::memory_order_relaxed);
+}
+
 //=============================================================================================
 
-SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s, juce::File f) : sound{s}, curShow{f}, ppButton{"Play"}, stopButton{"||"}, loopButton{"<-"}, soundNameLabel{"", sound->name}, volumeSliderLabel{"","Volume"}, startPosSliderLabel{"","Start: "}, volumeSlider{}, startPosSlider{}, vis{s}
+SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s, juce::File f) : sound{s}, curShow{f}, ppButton{"Play"}, stopButton{"||"}, loopButton{"<-"}, soundNameLabel{"", sound->name}, volumeSliderLabel{"","Vol: "}, startPosSliderLabel{"","Str: "}, volumeSlider{}, startPosSlider{}, vis{s}
 {
     addAndMakeVisible(ppButton);
     ppButton.onClick = [this](){ppClick();};
@@ -138,11 +167,13 @@ SoundGrid::SoundGridItem::SoundGridItem(std::shared_ptr<Sound> s, juce::File f) 
     addAndMakeVisible(volumeSlider);
     volumeSlider.setRange(0, 200, 1);
     volumeSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 36, volumeSlider.getTextBoxHeight());
+    volumeSlider.setTextValueSuffix("%");
     volumeSlider.onValueChange = [this](){volumeUpdate();};
     
     addAndMakeVisible(startPosSlider);
     startPosSlider.setRange(0, sound->sound.getLengthInSeconds(), 0.25);
     startPosSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 32+(volumeSliderLabel.getWidth()-startPosSliderLabel.getWidth()), startPosSlider.getTextBoxHeight());
+    startPosSlider.setTextValueSuffix("s");
     startPosSlider.onValueChange = [this](){startPosUpdate();};
     
     addAndMakeVisible(vis);
@@ -287,7 +318,7 @@ void SoundGrid::SoundGridItem::loopClick(){
 }
 
 void SoundGrid::SoundGridItem::volumeUpdate(){
-    sound->sound.setGain(volumeSlider.getValue()/100);
+    sound->sound.setGain((volumeSlider.getValue()/100)*(volume/100));
 }
 
 void SoundGrid::SoundGridItem::startPosUpdate(){
@@ -322,5 +353,5 @@ void SoundGrid::SoundGridItem::SoundAudioVisualizer::timerCallback(){
 }
 
 void SoundGrid::SoundGridItem::SoundAudioVisualizer::start(){
-    startTimer(20);
+    startTimerHz(60);
 }

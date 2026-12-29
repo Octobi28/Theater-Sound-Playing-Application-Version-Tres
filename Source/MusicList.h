@@ -32,6 +32,7 @@ public:
     void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
     void getNextAudioBlock (const juce::AudioSourceChannelInfo &bufferToFill) override;
     void releaseResources () override;
+    void volumeChanged(int);
     
     void ppButton(bool);
     void prevButton();
@@ -42,6 +43,7 @@ public:
     void modSelected(int, bool);
     void modList(int caller, bool updown);
     std::shared_ptr<Sound> getSelectedSound();
+    float getCurrentPeak(int);
 
     static int selected;
 private:
@@ -78,6 +80,9 @@ private:
     std::function<void(int)> callback;
     juce::File curShow;
     std::shared_ptr<juce::XmlElement> xml;
+    std::atomic<float> curPeak0;
+    std::atomic<float> curPeak1;
+    int volume;
     static bool playing;
     
     static const int rowHeight = 32;

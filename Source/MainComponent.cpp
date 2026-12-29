@@ -3,7 +3,7 @@
 //==============================================================================
 
 
-MainComponent::MainComponent() : header{[this](juce::File f){showChanged(f);}}, lSidebar{musicList}, rSidebar{soundGrid}, musicList{}, footer{&musicList, audioFormatManager}, musicViewport{"viewport for music lsiting its the viewport that lists the music in a vertical table of listed music with name and duration"}, soundGrid{}, soundViewport{"its the viewport for viewing the sounds so they display properly and work right and stuff"}, mainWorkingDirectory{juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("V3 Sound")}, mixer{}, mainCfg{nullptr}
+MainComponent::MainComponent() : header{[this](juce::File f){showChanged(f);}}, lSidebar{[this](int x){return musicList.getCurrentPeak(x);}, false, [this](int x){musicList.volumeChanged(x);}}, rSidebar{[this](int x){return soundGrid.getCurrentPeak(x);}, true, [this](int x){soundGrid.volChange(x);}}, musicList{}, footer{&musicList, audioFormatManager}, musicViewport{"viewport for music lsiting its the viewport that lists the music in a vertical table of listed music with name and duration"}, soundGrid{}, soundViewport{"its the viewport for viewing the sounds so they display properly and work right and stuff"}, mainWorkingDirectory{juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("V3 Sound")}, mixer{}, mainCfg{nullptr}
 {
     
     //initialize all main components
@@ -33,7 +33,7 @@ MainComponent::MainComponent() : header{[this](juce::File f){showChanged(f);}}, 
     else
     {
         // Specify the number of input and output channels that we want to open
-        setAudioChannels (2, 2);
+        setAudioChannels (0, 2);
     }
     
     audioFormatManager.registerBasicFormats();
@@ -154,4 +154,6 @@ void MainComponent::showChanged(juce::File newShowFolder){
     soundGrid.makeList(makeSoundVector(currentShowDirectory.getChildFile("sounds")), currentShowDirectory);
     musicList.makeList(makeSoundVector(currentShowDirectory.getChildFile("music")), currentShowDirectory);
     header.setShow(newShowFolder);
+    lSidebar.showChange(currentShowDirectory);
+    rSidebar.showChange(currentShowDirectory);
 }

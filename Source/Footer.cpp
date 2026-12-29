@@ -104,7 +104,7 @@ void Footer::ppClick(MusicList* list){
     swapPP();
     list->ppButton(pop);
     if(!pop){
-        startTimer(20);
+        startTimerHz(60);
     }
 }
 
